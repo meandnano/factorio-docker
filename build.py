@@ -11,6 +11,8 @@ PLATFORMS = [
     "linux/amd64",
 ]
 
+IMAGE_NAME = os.environ.get("IMAGE_NAME", "factoriotools/factorio")
+
 
 def create_builder(build_dir, builder_name, platform):
     check_exists_command = ["docker", "buildx", "inspect", builder_name]
@@ -49,7 +51,7 @@ def build_singlearch(build_dir, build_args, image_type="regular"):
 def push_singlearch(tags):
     for tag in tags:
         try:
-            subprocess.run(["docker", "push", f"factoriotools/factorio:{tag}"],
+            subprocess.run(["docker", "push", f"{IMAGE_NAME}:{tag}"],
                             check=True)
         except subprocess.CalledProcessError:
             print("Docker push failed")
@@ -65,7 +67,7 @@ def build_and_push(sha256, version, tags, push, multiarch, dockerfile="Dockerfil
         build_args.extend(["--build-arg", f"SHA256_ARM64={sha256_arm64}"])
     build_args.append(".")
     for tag in tags:
-        build_args.extend(["-t", f"factoriotools/factorio:{tag}"])
+        build_args.extend(["-t", f"{IMAGE_NAME}:{tag}"])
     
     image_type = "rootless" if "rootless" in dockerfile.lower() else "regular"
     
@@ -81,7 +83,12 @@ def login():
     try:
         username = os.environ["DOCKER_USERNAME"]
         password = os.environ["DOCKER_PASSWORD"]
-        subprocess.run(["docker", "login", "-u", username, "-p", password], check=True)
+        command = ["docker", "login", "-u", username, "-p", password]
+        registry = IMAGE_NAME.split("/")[0]
+        # Docker treats the first path component as a registry host only when it has a dot
+        if "." in registry:
+            command.append(registry)
+        subprocess.run(command, check=True)
     except KeyError:
         print("Username and password need to be given")
         exit(1)

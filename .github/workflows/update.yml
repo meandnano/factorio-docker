@@ -1,17 +1,17 @@
 name: Check Update
 
 on:
-  #schedule:
-  #  - cron: "0 * * * *"
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    if: github.event_name != 'schedule' || github.repository == 'factoriotools/factorio-docker'
     outputs:
       sha: ${{ steps.update.outputs.sha }}
 
@@ -33,4 +33,3 @@ jobs:
     with:
       previous_sha: ${{ github.sha }}
       checkout_ref: ${{ needs.check.outputs.sha }}
-    secrets: inherit
